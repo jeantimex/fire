@@ -1,8 +1,9 @@
 import GUI from 'lil-gui';
 
-export function createControls(state, ring, actions) {
+export function createControls(state, ring, forge, actions) {
   const gui = new GUI({ title: 'Fire studio', width: 272 });
-  gui.add(state, 'scene', ['Barrel', 'Torch']).listen().name('Scene').onChange(actions.setScene);
+  gui.add(state, 'scene', ['Forge', 'Barrel', 'Torch']).listen().name('Scene').onChange(actions.setScene);
+  gui.add(state, 'paused').listen().name('Paused (Space)');
   const fire = gui.addFolder('Fire rendering');
   fire.add(state, 'brightness', 0, 2.5, 0.01).name('Emission');
   fire.addColor(state, 'tint').name('Flame tint');
@@ -16,6 +17,14 @@ export function createControls(state, ring, actions) {
   flow.add(state, 'turbulence', 0, 700, 1).name('Turbulence');
   flow.add(state, 'curl', 0, 22, 0.1).name('Curl');
   flow.add(state, 'cooling', 0.1, 1.1, 0.01).name('Cooling');
+  const sword = gui.addFolder('Enchanted blade');
+  const f = forge.settings;
+  sword.add(f, 'roomLight', 0, 1, 0.01).name('Room light');
+  sword.add(f, 'cycle').listen().name('Auto quench');
+  sword.add(f, 'x', -0.8, 1.8, 0.01).name('Left / right').listen().onChange(() => { f.cycle = false; });
+  sword.add(f, 'tip', -0.75, 0.85, 0.01).name('Tip height').listen().onChange(() => { f.cycle = false; });
+  sword.add(f, 'collision').name('Deflect fire');
+  sword.add(f, 'fireReflection', 0, 3, 0.01).name('Fire reflection');
   const object = gui.addFolder('Ring object');
   const s = ring.settings;
   object.add(s, 'visible').name('Show ring').listen();
@@ -45,6 +54,13 @@ export function createControls(state, ring, actions) {
   const help = document.createElement('div');
   help.className = 'guide';
   help.textContent = 'Drag the ring or torch to move it. Drag the background to orbit. Press H to hide controls.';
+  const guide = help.textContent;
+  gui.showScene = name => {
+    const forging = name === 'Forge';
+    sword.show(forging);
+    object.show(!forging);
+    help.textContent = forging ? 'Drag the sword over the coals, then lower it into the water on the right. H hides controls.' : guide;
+  };
   gui.$children.append(help);
   if (innerWidth < 850) gui.close();
   return gui;

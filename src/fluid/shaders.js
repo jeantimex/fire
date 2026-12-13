@@ -6,6 +6,11 @@ export const obstacleGLSL = /* glsl */ `
   uniform vec2 uWallVelocity;
   float ringDistance(vec2 uv) {
     vec3 p = (uGridToObject * vec4(uv, 0., 1.)).xyz;
+    if (uRing.x < 0.) {
+      float width = uRing.y * mix(0.04, 1., smoothstep(0., 0.24, p.y));
+      vec3 d = abs(p - vec3(0., 0.655, 0.)) - vec3(width, 0.655, 0.12);
+      return length(max(d, 0.)) + min(max(d.x, max(d.y, d.z)), 0.);
+    }
     return length(vec2(length(p.xy) - uRing.x, p.z)) - uRing.y;
   }
   vec2 deflect(vec2 uv, vec2 velocity, vec2 cell) {

@@ -161,7 +161,10 @@ function addFloorShadow(mesh, sideLight, emitter) {
     const lights = THREE.ShaderChunk.lights_fragment_begin.replace(
       'spotLightShadow = spotLightShadows[ i ];',
       'directLight.color *= exp(-flameShadow(vFloor)); spotLightShadow = spotLightShadows[ i ];'
-    ).replace('getShadow( spotShadowMap', 'softFloorShadow( spotShadowMap');
+    ).replace('getShadow( spotShadowMap', 'softFloorShadow( spotShadowMap')
+      // The local cube map only covers the torch itself. The floor sees
+      // a broad flame behind the bowl, with no hard shadow-map cutoff.
+      .replace(/getPointShadow\([^)]*\)/g, 'bowlVisibility()');
     shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', lights);
     shader.fragmentShader = shader.fragmentShader.replace('#include <packing>', `
       #include <packing>
@@ -171,6 +174,13 @@ function addFloorShadow(mesh, sideLight, emitter) {
       uniform vec2 uSource;
       uniform float uFireVisible;
       varying vec3 vFloor, vLight;
+
+      float bowlVisibility() {
+        float t = clamp((vLight.y - uBowl.y) / max(0.01, vLight.y - vFloor.y), 0., 1.);
+        float d = length(mix(vLight.xz, vFloor.xz, t) - uBowl.xz);
+        float blur = max(.012, .23 * (1. - t));
+        return mix(.37, 1., smoothstep(.195 - blur, .195 + blur, d));
+      }
 
       // Approximate blocker height along the projected shaft. A lifted
       // handle has a wider penumbra even at the start of its shadow.
@@ -186,7 +196,7 @@ function addFloorShadow(mesh, sideLight, emitter) {
         vec2 shaft = projectToFloor(uBowl) - start;
         float t = clamp(dot(vFloor.xz - start, shaft) / max(0.001, dot(shaft, shaft)), 0., 1.);
         float height = max(0., mix(uGrip.y, uBowl.y, t) - vFloor.y);
-        float width = radius * (0.65 + 4.25 * height);
+        float width = radius * (0.62 + 6.15 * height);
         vec3 uv = coord.xyz / coord.w;
         if (any(lessThan(uv, vec3(0.))) || any(greaterThan(uv, vec3(1.)))) return 1.;
         if (length(vFloor.xz - start - t * shaft) > 1.2) return 1.;
@@ -195,7 +205,7 @@ function addFloorShadow(mesh, sideLight, emitter) {
         float visibility = 0.;
         vec2 direction = vec2(1., 0.);
         const mat2 rotateTap = mat2(-0.73737, 0.67549, -0.67549, -0.73737);
-        const int taps = 36;
+        const int taps = 48;
         for (int k = 0; k < taps; ++k) {
           float f = (float(k) + 0.5) / float(taps);
           vec2 offset = direction * sqrt(f) * width / size;
@@ -203,7 +213,7 @@ function addFloorShadow(mesh, sideLight, emitter) {
           visibility += (1. - f) * step(uv.z + bias, depth);
           direction = rotateTap * direction;
         }
-        return mix(1., visibility * (2. / float(taps)), intensity);
+        return mix(1., visibility * (2. / float(taps)), intensity * mix(.94,.79,t));
       }
 
       // Trace the side light back to a vertical slice through the wick.
@@ -230,14 +240,11 @@ function addFloorShadow(mesh, sideLight, emitter) {
                      + textureLod(uPlume, uv + dx - dy, 0.) + textureLod(uPlume, uv - dx + dy, 0.));
         float base = (1. - smoothstep(0.04, 0.092, abs(st.x))) * (1. - smoothstep(0., 0.08, st.y));
         // Artistic extinction: solid metal stays darker than the flickering gas.
-        float opticalDepth = max(base * 1.05, 1.68 * smoothstep(0.012, 0.48, gas.x) + 0.60 * gas.w);
+        float opticalDepth = max(base * .39, .46 * smoothstep(0.012, 0.48, gas.x) + .66 * gas.w);
         return opticalDepth * smoothstep(-0.028, 0.015, st.y) * (1. - smoothstep(0.48, 0.74, st.y));
       }
     `).replace('#include <opaque_fragment>', `
       float t = clamp((vLight.y - uBowl.y) / max(0.01, vLight.y - vFloor.y), 0.0, 1.0);
-      float d = length(mix(vLight.xz, vFloor.xz, t) - uBowl.xz);
-      float blur = 0.165 * (1.0 - t);
-      float blocked = 1.0 - smoothstep(0.20 - blur, 0.20 + blur, d);
       float gap = max(0., uGrip.y - vFloor.y);
       float contact = length(vFloor.xz - uGrip.xz) / (0.09 + gap * 0.45);
       // Approximate soot extinction on rays from the flame to the floor.
@@ -253,7 +260,12 @@ function addFloorShadow(mesh, sideLight, emitter) {
         float ring = distance(vFloor.xz, uBowl.xz);
         outgoingLight *= mix(0.065, 1., smoothstep(0.68, 1.22, ring));
       }
-      outgoingLight *= (1.0 - 0.24 * blocked) * (1.0 - 0.88 * exp(-contact * contact - 6.0 * gap));
+      if (uBarrel < .5) outgoingLight *= 1.0 - 0.88 * exp(-contact * contact - 6.0 * gap);
+      else {
+        float d = length(mix(vLight.xz, vFloor.xz, t) - uBowl.xz);
+        float blur = .165 * (1. - t);
+        outgoingLight *= mix(.76, 1., smoothstep(.20 - blur, .20 + blur, d));
+      }
       #include <opaque_fragment>
     `);
   };

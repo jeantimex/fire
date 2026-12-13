@@ -155,10 +155,15 @@ const fireFragmentShader = /* glsl */ `
     float illumination = 1.0 / (1.0 + 9.0 * distanceToWick * distanceToWick);
     float nearby = texture2D(uFluidTex, vUv - vec2(0., 0.035)).x;
     float local = smoothstep(0.005, 0.27, average.x + heat + 0.25 * nearby);
-    float lit = clamp(illumination * (1.0 - 0.78 * haze) + 0.47 * local, 0.0, 1.0);
-    vec3 scatter = mix(vec3(0.005, 0.004, 0.006), vec3(0.63, 0.43, 0.34), lit);
-    scatter += local * vec3(0.42, 0.10, 0.015);
-    float smokeAlpha = (1.0 - exp(-0.38 * density * uSmoke)) * edgeMask * softFactor
+    // Dense soot absorbs the light scattered by the layers behind it.
+    // Keep the warm fringe near a hot fold while the upper plume darkens.
+    float depth = density * uSmoke;
+    float lit = illumination * (1.0 - 0.94 * haze);
+    vec3 scatter = vec3(.0015, .0014, .0016)
+                 + (vec3(.21, .115, .064) * lit * lit
+                 + vec3(.38, .11, .023) * local * (1.0 - .68 * haze))
+                 * exp(-1.65 * depth) * uTint * uBrightness;
+    float smokeAlpha = (1.0 - exp(-.85 * depth)) * edgeMask * softFactor
                      * (1.0 - smoothstep(0.2, 0.7, heat));
     // Soot absorbs background light and partially obscures cooler flames.
     vec3 outColor = scatter * smokeAlpha + fireGlow * uTint * uBrightness * (1.0 - smokeAlpha);
