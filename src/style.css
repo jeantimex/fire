@@ -1,0 +1,58 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #090605;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #f4ebe4;
+  user-select: none;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+
+body .lil-gui.lil-root {
+  --background-color: #1d1918;
+  --title-background-color: #302622;
+  --title-text-color: #ffe1b6;
+  --widget-color: #3c3430;
+  --number-color: #ffbf72;
+  --string-color: #ffc28a;
+  --widget-border-radius: 4px;
+  --font-size: 12px;
+  --widget-height: 21px;
+  --name-width: 47%;
+  top: 14px;
+  right: 14px;
+  max-width: calc(100vw - 28px);
+  max-height: calc(100dvh - 28px);
+  overflow: hidden;
+  border-radius: 9px;
+  box-shadow: 0 6px 26px #0005;
+  border: 1px solid #ffffff17;
+}
+.lil-gui .guide {
+  padding: 9px 10px;
+  color: #ceb8a7;
+  font: 11px/1.55 system-ui, sans-serif;
+}
+
+.lil-root > .lil-children > .lil-controller:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--background-color);
+  padding-block: 6px;
+}
