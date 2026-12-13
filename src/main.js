@@ -795,7 +795,21 @@ function animate() {
   composer.render();
 }
 
-forge.load().catch(error => {
+const loading = document.getElementById('loading');
+const progress = loading.querySelector('progress');
+const statusText = loading.querySelector('[role="status"]');
+statusText.textContent = 'Loading forge?';
+forge.load(({ loaded, total }) => {
+  if (!total) return;
+  progress.value = Math.floor(loaded * 100 / total);
+  statusText.textContent = loaded >= total ? 'Preparing scene?' : `Loading forge ? ${progress.value}%`;
+}).catch(error => {
   console.error('Unable to load the forge', error);
   setScene('Barrel');
-}).then(animate);
+}).then(() => {
+  animate();
+  requestAnimationFrame(() => {
+    loading.classList.add('ready');
+    setTimeout(() => loading.remove(), 400);
+  });
+});

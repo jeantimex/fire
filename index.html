@@ -5,8 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23ff7a18'/></svg>" />
     <title>Fire Studio</title>
+    <style>
+      #loading {
+        position: fixed; inset: 0; z-index: 10000; display: grid; place-content: center;
+        background: radial-gradient(ellipse at 50% 95%, #34170e, #100d0c 58%, #090605);
+        color: #ffe2bf; text-align: center; font: 14px system-ui, sans-serif;
+        transition: opacity .35s;
+      }
+      #loading strong { font-size: 19px; letter-spacing: .2em; text-transform: uppercase; }
+      #loading progress { margin: 24px auto 14px; width: min(240px, 70vw); height: 5px; accent-color: #ff9e52; }
+      #loading span { color: #dbb59c; font-size: 13px; font-variant-numeric: tabular-nums; }
+      #loading.ready { opacity: 0; pointer-events: none; }
+      @media (prefers-reduced-motion: reduce) { #loading { transition: none; } }
+    </style>
   </head>
   <body>
+    <div id="loading">
+      <strong>Fire Studio</strong>
+      <progress aria-label="Loading scene" max="100"></progress>
+      <span role="status">Starting renderer?</span>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

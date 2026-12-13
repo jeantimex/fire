@@ -176,8 +176,8 @@ export class Forge {
     this.ceiling.visible=false;
   }
 
-  async load() {
-    const {scene} = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'forge.glb');
+  async load(onProgress) {
+    const {scene} = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'forge.glb', onProgress);
     const blade = scene.getObjectByName('Blade_Damascene');
     this.mesh.geometry.dispose();
     this.mesh.geometry = blade.geometry;
