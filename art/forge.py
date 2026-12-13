@@ -321,19 +321,29 @@ for j in range(7):
         for k in range(2):
             loft(iron,[[(x+r*cos(a),2.88-k*.026+dy,1.476+r*sin(a)) for r,dy in [(.085,-.011),(.119,-.011),(.119,.011),(.085,.011)]] for a in [-.54+i*.211 for i in range(21)]])
 
-part='Workshop'
+# Round the profile before revolving it so the shoulder and lip catch light
+# continuously without losing the raised rim or recessed mouth.
+def vessel(m,profile,pos,rot=(0,0,0)):
+    for _ in range(2):
+        profile=[profile[0]]+[(t*(1-f)+u*f,r*(1-f)+s*f)
+            for (t,r),(u,s) in zip(profile,profile[1:]) for f in (.25,.75)]+[profile[-1]]
+    loft(m,[[(r*cos(i*tau/48),r*sin(i*tau/48),t) for i in range(48)]
+            for t,r in profile],pos,rot=rot)
+
+part='Bottles'
 # Shelves, jars, and stacked metal blanks.
 def pot(x,y,z,h,m):
     profile=[(0,.29),(.08,.31),(.24,.41),(.54,.425),(.72,.35),(.85,.17),(.94,.17),(.96,.207),(1,.207)]
-    loft(m,[[(x+h*r*cos(i*tau/20),y+h*r*sin(i*tau/20),z+h*t) for i in range(20)] for t,r in profile],bevel=.002)
-    cyl(black,(x,y,z+h),h*.147,.003,16)
+    vessel(m,[(h*t,h*r) for t,r in profile],(x,y,z))
+    cyl(black,(x,y,z+h),h*.147,.003,36)
     for t,r in [(.51,.43),(.58,.415),(.965,.211)]:
-        hoop(brass,x,y,z+h*t,h*r,.009,.005,20)
+        hoop(brass,x,y,z+h*t,h*r,.009,.005,48)
 for x,y,h,m in [(-3.33,1.834,.41,clay),(-1.61,2.22,.32,pewter),(1.612,1.88,.46,clay),(1.91,2.22,.29,clay),(3.49,2.21,.34,pewter)]:
     pot(x,y,.095,h,m)
 pot(2.62,.54,.101,.38,clay)
 pot(2.15,.64,-.854,.49,iron)
 pot(-1.08,1.768,-.854,.58,clay)
+part='Workshop'
 for x in [-2.85,2.51]:
     for k in range(6):
         box(pewter,(x+rnd(-.04,.04),1.99,.124+k*.056),(.33,.164,.054),.009,(0,0,rnd(-.21,.21)))
@@ -357,6 +367,7 @@ for x,y in [(-1.27,-.05),(2.53,-.62),(-.47,1.18),(.16,1.53),(1.12,.78),(-2.2,-1.
         if i%6==0:ring(iron,(px,py,-.843),rnd(.018,.048),.007,n=9)
         else:box(random.choice([iron,end,oak,black]),(px,py,-.843),(rnd(.029,.245),rnd(.009,.044),rnd(.008,.021)),0,(0,.018,a))
 
+part='Bottles'
 # Stoneware and glazed bottles on their sides. Wide shoulders rest on the flags.
 green=material('Bottle green',(.034,.133,.088),.18,.18)
 amber=material('Amber',(.23,.063,.012),.21,.16)
@@ -366,16 +377,17 @@ def fallen(x,y,L,a,m):
     rot=(0,pi/2,a)
     center=Vector((x,y,-.852+r))
     axis=Vector((cos(a),sin(a),0))
-    loft(m,[[(r*w*cos(i*tau/24),r*w*sin(i*tau/24),(t-.35)*L) for i in range(24)] for t,w in profile],center,rot=rot)
+    vessel(m,[((t-.35)*L,r*w) for t,w in profile],center,rot)
     cyl(black,center+axis*(.524*L),r*.228,.002,20,rot)
     for t in [.081,.116,.421]:
-        ring(m,center+axis*((t-.35)*L),r,.0027,rot,n=20)
+        ring(m,center+axis*((t-.35)*L),r,.0027,rot,n=48)
 for params in [(-1.26,-.21,.394,.17,green),(-.99,-.515,.28,2.62,amber),
                (.71,-.28,.356,-1.26,amber),(2.083,-.671,.385,3.32,green),
                (1.87,1.41,.344,.34,clay),(-1.56,1.33,.294,-2.9,green),
                (2.94,.074,.32,-.21,amber),(-.2,-1.154,.322,-.56,green)]:
     fallen(*params)
 
+part='Workshop'
 # Torn and curled paper. Irregular edges, folded corners and broken ink lines.
 paper=material('Flax',(.49,.384,.23),.89)
 dampPaper=material('Water stained',(.198,.137,.077),.52)
@@ -441,6 +453,9 @@ for (label,m),pieces in batches.items():
     data.from_pydata(vertices,[],faces)
     data.update()
     data.materials.append(m)
+    if label=='Bottles' and m not in (black,brass):
+        for face in data.polygons:
+            face.use_smooth=len(face.vertices)==4
     if scale[m]!=1.:
         uv=data.uv_layers.new()
         for poly in data.polygons:

@@ -1,3 +1,4 @@
+import { glazeBottle } from './RingReflections.js';
 import { Quench } from './Quench.js';
 import { Ripples } from './Ripples.js';
 import * as T from 'three';
@@ -198,7 +199,7 @@ export class Forge {
   }
 
   async load(onProgress) {
-    const {scene} = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'forge.glb', onProgress);
+    const {scene} = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'forge.glb?v=3', onProgress);
     const blade = scene.getObjectByName('Blade_Damascene');
     this.mesh.geometry.dispose();
     this.mesh.geometry = blade.geometry;
@@ -239,6 +240,9 @@ export class Forge {
             `);
           };
         }
+      }
+      if (mesh.name.startsWith('Bottles_') && !['Scale','Patina'].includes(mat.name)) {
+        mesh.material=glazeBottle(mat,this.flame,this.mesh.material.envMap);
       }
       if (mesh.name==='Quench_Oak' || mesh.name==='Quench_Wrought') {
         // The benches and rafters share the dry oak material in the GLB.

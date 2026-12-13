@@ -119,3 +119,52 @@ export function createRingReflections(ring, plane, size) {
     }
   };
 }
+
+// A small curved vessel sees the fire over a narrow angle. Project the
+// reflected ray onto a vertical slice facing the vessel, in world space.
+export function glazeBottle(material, flame, environment) {
+  const mat = material.clone();
+  mat.envMap = environment;
+  mat.envMapIntensity = 1.24;
+  mat.color.multiplyScalar(.74);
+  mat.roughness = mat.name === 'Slipware' ? .22 : .14;
+  mat.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, {
+      plume: flame.uFluidTex, source: flame.uEmitterPos,
+      tint: flame.uTint, emission: flame.uBrightness, debugGrid: flame.uDebug,
+    });
+    shader.fragmentShader = `
+      uniform sampler2D plume;
+      uniform vec2 source;
+      uniform vec3 tint;
+      uniform float emission, debugGrid;
+    ` + shader.fragmentShader.replace('#include <opaque_fragment>', `
+      vec3 eye = normalize(vViewPosition);
+      vec3 dir = inverseTransformDirection(reflect(-eye, normal), viewMatrix);
+      vec3 p = cameraPosition - inverseTransformDirection(eye, viewMatrix) * length(vViewPosition);
+      vec2 toward = normalize(-p.xz);
+      float alignment = dot(dir.xz, toward);
+      float travel = length(p.xz) / max(.08, alignment);
+      vec3 hit = p + dir * travel;
+      float across = dot(hit.xz, vec2(-toward.y, toward.x));
+      vec2 uv = source + vec2(across*.68, hit.y-.10) / 2.24;
+      float footprint = clamp(.28*length(fwidth(uv)), .002, .042);
+      vec2 dx = vec2(footprint + .065*roughnessFactor, 0.);
+      float heat = .40*textureLod(plume,uv,0.).r + .15*(
+        textureLod(plume,uv+dx,0.).r + textureLod(plume,uv-dx,0.).r +
+        textureLod(plume,uv+dx.yx,0.).r + textureLod(plume,uv-dx.yx,0.).r);
+      heat *= smoothstep(.08,.28,alignment)*smoothstep(.03,.16,hit.y)
+            * (1.-smoothstep(1.46,1.96,hit.y));
+      // A softer lobe surrounds the image on imperfect glaze.
+      float halo = exp(-9.*across*across-3.6*(hit.y-.48)*(hit.y-.48));
+      heat += .21*halo*smoothstep(.1,.4,alignment);
+      float fresnel = .29 + .54*pow(1.-clamp(dot(normal,eye),0.,1.),5.);
+      vec3 ember = mix(vec3(2.7,.26,.018),vec3(5.,2.1,.35),smoothstep(.12,.84,heat));
+      // The point lights provide diffuse illumination only.
+      outgoingLight = totalDiffuse + reflectedLight.indirectSpecular
+        + tint*ember*min(heat,1.35)*emission*fresnel*(1.-debugGrid);
+      #include <opaque_fragment>
+    `);
+  };
+  return mat;
+}
