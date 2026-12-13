@@ -100,9 +100,13 @@ def ring(m,pos,r,t,rot=(0,0,0),stretch=1,n=24):
 
 # Flagstones, oak trusses and leaded arch windows
 box(floor,(0,0,-.914),(12,10,.12))
+# Separate wall sections for the orbit camera's cutaway view.
+part='RearWall'
 box(wall,(0,3.72,1.74),(12,.44,5.2))
 for s in [-1,1]:
+    part='LeftWall' if s<0 else 'RightWall'
     box(wall,(s*5.3,0,1.74),(.44,8,5.2))
+part='RearWall'
 for x in [-3.54,-1.04,1.15,3.65]:
     box(oak,(x,3.17,1.31),(.33,.39,4.4),.024)
     for z in [-.65,1.98,2.24,2.94]:
@@ -127,6 +131,7 @@ for x in [-2.29,2.4]:
         for i in range(5): box(rock,(x+s*.76,y-.06,.354+i*.25),(.18,.31,.25),.012)
     box(rock,(x,y-.135,.15),(1.89,.52,.16),.021)
 
+part='Workshop'
 # Anvil, stump and tool benches
 x,y=-1.43,.56
 cyl(oak,(x,y,-.55),.312,.616,16,bevel=.025,r2=.289)
@@ -301,6 +306,7 @@ for x,y,r in [(-.81,.53,.233),(2.25,-.27,.259),(-2.7,-1.16,.32)]:
         d=rnd(.8,1.95)*r
         lump(coal,(x+d*cos(a),y+d*sin(a),-.842),(.034,.021,.025),(0,.3,a),.44)
 
+part='RearWall'
 # Rack of long-handled hammers and horseshoes.
 box(oak,(.041,3.12,1.59),(1.78,.215,.132))
 for j in range(7):
@@ -315,6 +321,7 @@ for j in range(7):
         for k in range(2):
             loft(iron,[[(x+r*cos(a),2.88-k*.026+dy,1.476+r*sin(a)) for r,dy in [(.085,-.011),(.119,-.011),(.119,.011),(.085,.011)]] for a in [-.54+i*.211 for i in range(21)]])
 
+part='Workshop'
 # Shelves, jars, and stacked metal blanks.
 def pot(x,y,z,h,m):
     profile=[(0,.29),(.08,.31),(.24,.41),(.54,.425),(.72,.35),(.85,.17),(.94,.17),(.96,.207),(1,.207)]

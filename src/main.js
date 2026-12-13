@@ -752,6 +752,7 @@ function animate() {
   torch.glowBandMat.emissiveIntensity = 0.85 + 0.32 * flicker;
 
   forge.fireBounce.intensity = 2.35 * flicker * state.light;
+  if (forge.group.visible) forge.updateCutaway(camera);
   camera.updateMatrixWorld();
   updateWickLighting(camera, debugMode || isBarrel);
   ground.updateShadow(torchPivot, fireLight, fluid.texture, fluid.params.emitterPos, debugMode, quadSize, isBarrel);

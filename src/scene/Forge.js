@@ -5,6 +5,8 @@ import { agedPaper, wetBarrel, createPool, wetStone, wallMirrors } from './Damp.
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 const bath = 1.42;
+// Layer zero is the interior. Each wall and its fixtures share a layer.
+const wallLayers = { LeftWall: 1, RearWall: 2, RightWall: 3 };
 
 function workshop(root) {
   const moon = new T.PointLight(0x91c7ff,3.1,6);
@@ -155,20 +157,39 @@ export class Forge {
     this.water = createPool(this.group,this.time,this.ripple);
     this.mirrors=wallMirrors(this.group);
     this.wallFrame=0;
+    this.masonry=[];
     this.puddles = createPool(this.group,this.time,this.ripple,true);
+    // Reflections see the complete workshop even from outside the room.
+    for (const mirror of [...this.mirrors, this.water, this.puddles]) {
+      mirror.camera.layers.enableAll();
+    }
+  }
+
+  updateCutaway(camera) {
+    // Switch just before the near plane reaches the innermost fixtures.
+    // Adjacent walls can both obstruct the view at a corner.
+    const {x,z} = camera.position;
+    const layers = camera.layers;
+    for (const [section, distance] of [
+      ['LeftWall', 5.08+x], ['RearWall', 2.82+z], ['RightWall', 5.08-x],
+    ]) {
+      const layer = wallLayers[section];
+      if (distance <= camera.near) layers.disable(layer);
+      else if (distance > camera.near + .06) layers.enable(layer);
+    }
   }
 
   reflect(renderer,scene,camera) {
     this.puddles.visible = false;
     this.ceiling.visible=true;
     this.water.visible=false;
-    this.wall.visible=false;
+    for (const wall of this.masonry) wall.visible=false;
     // Stagger the three views to limit the number of scene passes per frame.
     const mirror=this.mirrors[this.wallFrame++%3];
     mirror.onBeforeRender(renderer,scene,camera);
     mirror.visible=false;
     mirror.project.copy(mirror.matrixWorld).invert().premultiply(mirror.material.uniforms.textureMatrix.value);
-    this.wall.visible=true;
+    for (const wall of this.masonry) wall.visible=true;
     this.water.visible=true;
     this.water.capture(renderer,scene,camera);
     this.puddles.visible = true;
@@ -185,11 +206,13 @@ export class Forge {
     const materials = new Set();
     for (const mesh of [...scene.children]) {
       const mat = mesh.material;
-      mesh.castShadow = !['Workshop','Hearth_Heart'].some(prefix => mesh.name.startsWith(prefix));
+      const wallLayer = wallLayers[mesh.name.split('_')[0]];
+      if (wallLayer) mesh.layers.set(wallLayer);
+      mesh.castShadow = !wallLayer && !['Workshop','Hearth_Heart'].some(prefix => mesh.name.startsWith(prefix));
       mesh.receiveShadow = mat.name !== 'Flagstone';
       if (mat.name==='Castle'){
-        this.wall=mesh;
-        wetStone(mat,this.mirrors);
+        this.masonry.push(mesh);
+        if (!materials.has(mat)) wetStone(mat,this.mirrors);
       }
       if(mat.name==='Flagstone') wetStone(mat,[]);
       if(['Flax','Water stained'].includes(mat.name)) agedPaper(mat);

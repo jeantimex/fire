@@ -5,6 +5,7 @@ import * as THREE from 'three';
 export function createRingReflections(ring, plane, size) {
   const target = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType });
   const probe = new THREE.CubeCamera(0.025, 22, target);
+  probe.layers.enableAll(); // Include walls hidden from the orbit camera.
   const material = ring.mesh.material;
   material.envMap = target.texture;
   const toSlice = { value: new THREE.Matrix4() };
